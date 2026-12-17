@@ -1,0 +1,13 @@
+:root{--navy:#17324d;--blue:#1769aa;--bg:#f4f7fb}
+body{background:var(--bg);min-height:100vh;color:#1e293b}
+.app-nav{background:var(--navy)}
+.card{border:0;border-radius:14px}
+.nav-pills .nav-link.active{background:var(--blue)}
+.nav-tabs .nav-link{color:var(--navy)}
+.nav-tabs .nav-link.active{font-weight:700}
+.stat-card{border-left:4px solid var(--blue)}
+.issue-card{border:1px solid #e4eaf1;border-radius:12px;background:#fff}
+.status{font-size:.75rem}
+.required:after{content:" *";color:#dc3545}
+textarea{min-height:100px}
+footer{margin-top:2rem}

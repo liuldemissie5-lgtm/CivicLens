@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CivicLens | DBU Campus Issue Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="navbar navbar-expand-lg navbar-dark app-nav">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="#">CivicLens</a>
+      <span class="navbar-text text-white-50">DBU Campus Issue Reporting & Tracking</span>
+      <div class="ms-auto d-flex gap-2 align-items-center">
+        <span id="session-label" class="small text-white"></span>
+        <button id="logout-btn" class="btn btn-outline-light btn-sm d-none">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <main class="container py-4">
+    <div id="notice" class="alert d-none" role="alert"></div>
+    <section id="auth-view" class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <div class="text-center mb-4">
+              <h1 class="h3">Welcome to CivicLens</h1>
+              <p class="text-secondary mb-0">Report campus problems and follow their progress.</p>
+            </div>
+            <ul class="nav nav-pills justify-content-center mb-4" id="auth-tabs">
+              <li class="nav-item"><button class="nav-link active" data-auth="signin">Sign in</button></li>
+              <li class="nav-item"><button class="nav-link" data-auth="register">Student registration</button></li>
+            </ul>
+            <form id="signin-form" class="auth-panel">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="login-email">University email</label><input id="login-email" class="form-control" type="email" required autocomplete="username"></div>
+                <div class="col-md-6"><label class="form-label" for="login-password">Password</label><input id="login-password" class="form-control" type="password" required autocomplete="current-password"></div>
+              </div>
+              <button class="btn btn-primary mt-3" type="submit">Sign in</button>
+              <p class="small text-secondary mt-3 mb-0">Demo accounts are listed in README.md. This prototype stores demo data in this browser only.</p>
+            </form>
+            <form id="register-form" class="auth-panel d-none">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="reg-name">Full name</label><input id="reg-name" class="form-control" required maxlength="100"></div>
+                <div class="col-md-6"><label class="form-label" for="reg-student-id">Student ID</label><input id="reg-student-id" class="form-control" required maxlength="40"></div>
+                <div class="col-md-6"><label class="form-label" for="reg-email">University email</label><input id="reg-email" class="form-control" type="email" required></div>
+                <div class="col-md-6"><label class="form-label" for="reg-department">Department</label><select id="reg-department" class="form-select" required><option value="">Choose department</option><option>Computer Science</option><option>Information Technology</option><option>Software Engineering</option><option>Information Systems</option><option>Data Science</option></select></div>
+                <div class="col-md-6"><label class="form-label" for="reg-password">Password</label><input id="reg-password" class="form-control" type="password" minlength="8" required autocomplete="new-password"></div>
+                <div class="col-md-6"><label class="form-label" for="reg-confirm">Confirm password</label><input id="reg-confirm" class="form-control" type="password" minlength="8" required autocomplete="new-password"></div>
+              </div>
+              <div class="alert alert-info mt-3 mb-0 small">Student accounts are created as pending in this prototype. An administrator must approve them. Registration cannot grant administrator or staff privileges.</div>
+              <button class="btn btn-primary mt-3" type="submit">Create student account</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="app-view" class="d-none">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div><h1 class="h3 mb-1" id="welcome-title">Dashboard</h1><p class="text-secondary mb-0" id="role-description"></p></div>
+        <span class="badge text-bg-primary" id="role-badge"></span>
+      </div>
+      <nav class="nav nav-tabs mb-3" id="app-tabs"></nav>
+      <div id="app-content"></div>
+    </section>
+  </main>
+  <footer class="container py-4 text-center text-secondary small">CivicLens · Debre Berhan University · Academic prototype</footer>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "civiclens-dbu",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "http-server . -p 4173 -c-1",
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "lint": "eslint js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.0",
+    "eslint": "^9.22.0",
+    "http-server": "^14.1.1"
+  }
+}
