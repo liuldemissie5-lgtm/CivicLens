@@ -14,4 +14,7 @@
 .workload-row:last-child{border-bottom:0}
 .modal-back{position:fixed;inset:0;background:rgba(20,33,61,.45);display:grid;place-items:center;padding:18px;z-index:20;overflow:auto}
 .modal{width:100%;max-width:680px;max-height:90vh;overflow:auto}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;margin-left:4px}
+.notif-item{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.notif-item.unread{border-left:4px solid var(--blue);background:#f7faff}
 @media(max-width:640px){.progress-steps{grid-template-columns:repeat(2,1fr)}}

@@ -100,7 +100,18 @@
           evidenceName: ''
         }
       ],
-      notifications: []
+      notifications: [
+        {
+          id: 'n-1001',
+          userId: 'u-student',
+          issueId: 'CL-1001',
+          title: 'CL-1001 status updated to In Progress',
+          message: 'Network team is checking the access point.',
+          status: 'In Progress',
+          read: false,
+          at: createdAt
+        }
+      ]
     };
     write(d);
     return d;
@@ -113,9 +124,38 @@
   let searchQuery = '';
   let filterStatus = 'All';
   let filterCategory = 'All';
+  let notifFilter = 'All';
+  let historySort = 'oldest';
 
   function save() {
     write(db);
+  }
+
+  function ensureNotifications() {
+    if (!Array.isArray(db.notifications)) db.notifications = [];
+    return db.notifications;
+  }
+
+  function userNotifications(userId = current?.id) {
+    if (!userId) return [];
+    return ensureNotifications()
+      .filter(n => n.userId === userId)
+      .slice()
+      .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  }
+
+  function pushNotification({userId, issueId, title, message, status = '', at = new Date().toISOString()}) {
+    if (!userId || userId === current?.id) return;
+    ensureNotifications().push({
+      id: 'n-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      userId,
+      issueId,
+      title,
+      message,
+      status,
+      read: false,
+      at
+    });
   }
 
   function roleName(r) {
@@ -149,24 +189,37 @@
     return db.issues;
   }
 
-  function buildHistory(issue) {
+  function buildHistory(issue, sortOrder = historySort) {
     const base = [{status: 'Submitted', actorId: issue.createdBy, note: 'Issue submitted', at: issue.createdAt}];
-    const extra = Array.isArray(issue.history) ? issue.history : [];
+    const fromHistory = Array.isArray(issue.history) ? issue.history : [];
+    const fromProgress = Array.isArray(issue.progress)
+      ? issue.progress.map(p => ({status: p.status, actorId: p.staffId || p.actorId || '', note: p.note || '', at: p.at || ''}))
+      : [];
     const seen = new Set();
-    return [...base, ...extra]
-      .filter(entry => {
-        const key = `${entry.status}|${entry.at}|${entry.note || ''}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+    const merged = [...base, ...fromHistory, ...fromProgress].filter(entry => {
+      const key = `${entry.status}|${entry.at}|${entry.note || ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return merged.sort((a, b) =>
+      sortOrder === 'newest'
+        ? String(b.at || '').localeCompare(String(a.at || ''))
+        : String(a.at || '').localeCompare(String(b.at || ''))
+    );
   }
 
   function authTop() {
+    const unread = current ? userNotifications().filter(n => !n.read).length : 0;
     $('top-actions').innerHTML = current
-      ? `<div class="actions"><span class="tiny muted">${esc(current.name)} · ${roleName(current.role)}</span><button class="btn secondary small" id="logout">Sign out</button></div>`
+      ? `<div class="actions"><button class="btn secondary small" id="notif-toggle">Notifications${unread ? `<span class="badge">${unread}</span>` : ''}</button><span class="tiny muted">${esc(current.name)} · ${roleName(current.role)}</span><button class="btn secondary small" id="logout">Sign out</button></div>`
       : '';
+    if ($('notif-toggle')) {
+      $('notif-toggle').onclick = () => {
+        tab = 'notifications';
+        render();
+      };
+    }
     const b = $('logout');
     if (b) {
       b.onclick = () => {
@@ -176,6 +229,8 @@
         searchQuery = '';
         filterStatus = 'All';
         filterCategory = 'All';
+        notifFilter = 'All';
+        historySort = 'oldest';
         render();
       };
     }
@@ -413,6 +468,57 @@
       $('result-count').textContent = `Showing ${items.length} of ${baseItems.length} report(s)`;
     }
     $('issue-list').innerHTML = items.length ? items.slice().reverse().map(i => issueCard(i)).join('') : '<div class="empty">No matching reports.</div>';
+    if (tab === 'notifications') {
+      if ($('notif-filter')) {
+        $('notif-filter').onchange = () => {
+          notifFilter = $('notif-filter').value;
+          render();
+        };
+      }
+      if ($('notif-mark-all')) {
+        $('notif-mark-all').onclick = () => {
+          ensureNotifications().forEach(n => {
+            if (n.userId === current.id) n.read = true;
+          });
+          save();
+          flash('All notifications marked as read.');
+        };
+      }
+      if ($('notif-clear-all')) {
+        $('notif-clear-all').onclick = () => {
+          db.notifications = ensureNotifications().filter(n => n.userId !== current.id);
+          save();
+          flash('Notification history cleared.');
+        };
+      }
+      document.querySelectorAll('[data-notif-view]').forEach(b => {
+        b.onclick = () => {
+          const n = ensureNotifications().find(x => x.id === b.dataset.notifView && x.userId === current.id);
+          if (!n) return;
+          n.read = true;
+          save();
+          render();
+          detail(n.issueId);
+        };
+      });
+      document.querySelectorAll('[data-notif-toggle]').forEach(b => {
+        b.onclick = () => {
+          const n = ensureNotifications().find(x => x.id === b.dataset.notifToggle && x.userId === current.id);
+          if (!n) return;
+          n.read = !n.read;
+          save();
+          render();
+        };
+      });
+      document.querySelectorAll('[data-notif-delete]').forEach(b => {
+        b.onclick = () => {
+          db.notifications = ensureNotifications().filter(x => !(x.id === b.dataset.notifDelete && x.userId === current.id));
+          save();
+          render();
+        };
+      });
+    }
+
     wireCards();
   }
 
@@ -475,7 +581,13 @@
               <div class="field"><label>Resolution / progress note</label><textarea id="staff-note" placeholder="Describe the action taken or next step"></textarea></div>
               <button class="btn" id="save-update">Save update</button>
             </div>` : ''}
-          <h3 style="margin-top:20px">Status history</h3>
+          <div class="headrow" style="margin-top:20px;align-items:center">
+            <h3 style="margin:0">Status history</h3>
+            <select id="history-sort" style="padding:6px 10px;border:1px solid #d8dfeb;border-radius:8px;font:inherit;font-size:12px;background:#fff">
+              <option value="oldest" ${historySort === 'oldest' ? 'selected' : ''}>Oldest first</option>
+              <option value="newest" ${historySort === 'newest' ? 'selected' : ''}>Newest first</option>
+            </select>
+          </div>
           <div class="timeline">${timeline}</div>
           <h3 style="margin-top:18px">Discussion (${i.comments.length})</h3>
           ${comments || '<p class="muted tiny">No comments yet.</p>'}
@@ -487,12 +599,40 @@
       </div>`;
 
     $('close-modal').onclick = () => ($('modal-root').innerHTML = '');
+    if ($('history-sort')) {
+      $('history-sort').onchange = () => {
+        historySort = $('history-sort').value;
+        detail(id);
+      };
+    }
     $('comment-form').onsubmit = e => {
       e.preventDefault();
       const text = String(new FormData(e.target).get('comment') || '').trim();
       if (!text) return;
-      i.comments.push({by: current.id, text, at: new Date().toISOString()});
+      const now = new Date().toISOString();
+      i.comments.push({by: current.id, text, at: now});
+      if (i.createdBy && i.createdBy !== current.id) {
+        pushNotification({
+          userId: i.createdBy,
+          issueId: i.id,
+          title: `New comment on ${i.id}`,
+          message: text,
+          status: i.status,
+          at: now
+        });
+      }
+      if (i.assignedTo && i.assignedTo !== current.id && i.assignedTo !== i.createdBy) {
+        pushNotification({
+          userId: i.assignedTo,
+          issueId: i.id,
+          title: `New comment on ${i.id}`,
+          message: text,
+          status: i.status,
+          at: now
+        });
+      }
       save();
+      render();
       detail(id);
     };
 
@@ -507,6 +647,8 @@
           return;
         }
         const now = new Date().toISOString();
+        const prevStatus = i.status;
+        const prevDepartment = i.department;
         i.department = nextDepartment;
         i.status = nextStatus;
         i.history = Array.isArray(i.history) ? i.history : [];
@@ -518,6 +660,28 @@
         });
         if (note) i.comments.push({by: current.id, text: 'Progress update: ' + note, at: now});
         i.assignedTo = db.users.find(u => u.role === 'staff' && u.department === i.department)?.id || null;
+        if (prevStatus !== nextStatus || prevDepartment !== nextDepartment || Boolean(note)) {
+          if (i.createdBy && i.createdBy !== current.id) {
+            pushNotification({
+              userId: i.createdBy,
+              issueId: i.id,
+              title: `${i.id} status updated to ${nextStatus}`,
+              message: note || `${i.title} is now ${nextStatus}${nextDepartment ? ` (${nextDepartment})` : ''}.`,
+              status: nextStatus,
+              at: now
+            });
+          }
+          if (i.assignedTo && i.assignedTo !== current.id && i.assignedTo !== i.createdBy) {
+            pushNotification({
+              userId: i.assignedTo,
+              issueId: i.id,
+              title: `${i.id} assigned (${nextStatus})`,
+              message: note || `${i.title} assigned to ${nextDepartment}.`,
+              status: nextStatus,
+              at: now
+            });
+          }
+        }
         save();
         notice = `<div class="notice success">Updated ${esc(i.id)} to ${esc(nextStatus)}.</div>`;
         render();
@@ -578,20 +742,71 @@
       </section>`;
   }
 
+  function notificationsPage() {
+    const all = userNotifications();
+    const unread = all.filter(n => !n.read).length;
+    const filtered = all.filter(n => (notifFilter === 'Unread' ? !n.read : notifFilter === 'Read' ? n.read : true));
+    return `
+      <section class="panel">
+        <div class="headrow">
+          <div>
+            <h2>Notifications</h2>
+            <div class="tiny muted">${unread} unread · ${all.length} total</div>
+          </div>
+          <div class="filter-bar">
+            <select id="notif-filter">
+              <option value="All" ${notifFilter === 'All' ? 'selected' : ''}>All notifications</option>
+              <option value="Unread" ${notifFilter === 'Unread' ? 'selected' : ''}>Unread</option>
+              <option value="Read" ${notifFilter === 'Read' ? 'selected' : ''}>Read</option>
+            </select>
+            <button type="button" class="btn secondary small" id="notif-mark-all" ${unread ? '' : 'disabled'}>Mark all read</button>
+            <button type="button" class="btn danger small" id="notif-clear-all" ${all.length ? '' : 'disabled'}>Clear history</button>
+          </div>
+        </div>
+        <div class="list" style="margin-top:15px">
+          ${filtered.length
+            ? filtered
+                .map(
+                  n => `<article class="notif-item ${n.read ? '' : 'unread'}">
+                    <div>
+                      <div class="actions" style="margin-bottom:4px">
+                        <b>${esc(n.title)}</b>
+                        ${n.status ? `<span class="pill ${statusClass(n.status)}">${esc(n.status)}</span>` : ''}
+                        ${n.read ? '' : '<span class="pill">Unread</span>'}
+                      </div>
+                      <div class="muted tiny">${esc(n.message)}</div>
+                      <div class="tiny muted" style="margin-top:4px">${new Date(n.at).toLocaleString()}</div>
+                    </div>
+                    <div class="actions">
+                      ${n.issueId ? `<button class="btn secondary small" data-notif-view="${esc(n.id)}">View issue</button>` : ''}
+                      <button class="btn secondary small" data-notif-toggle="${esc(n.id)}">${n.read ? 'Mark unread' : 'Mark read'}</button>
+                      <button class="btn danger small" data-notif-delete="${esc(n.id)}">Remove</button>
+                    </div>
+                  </article>`
+                )
+                .join('')
+            : '<div class="empty">No notifications to show.</div>'}
+        </div>
+      </section>`;
+  }
+
   function render() {
     db = read() || seed();
+    ensureNotifications();
     authTop();
     if (!current) {
       renderAuth();
       return;
     }
 
+    const unreadCount = userNotifications().filter(n => !n.read).length;
+    const notifLabel = unreadCount ? `Notifications (${unreadCount})` : 'Notifications';
     const tabs =
       current.role === 'student'
-        ? [['dashboard', 'Dashboard'], ['reports', 'My reports'], ['community', 'Community board'], ['new', 'Report issue']]
+        ? [['dashboard', 'Dashboard'], ['reports', 'My reports'], ['community', 'Community board'], ['notifications', notifLabel], ['new', 'Report issue']]
         : current.role === 'staff'
-          ? [['dashboard', 'Dashboard'], ['reports', 'Department issues']]
-          : [['dashboard', 'Dashboard'], ['reports', 'All reports'], ['users', 'Manage users'], ['community', 'Community board']];
+          ? [['dashboard', 'Dashboard'], ['reports', 'Department issues'], ['notifications', notifLabel]]
+          : [['dashboard', 'Dashboard'], ['reports', 'All reports'], ['users', 'Manage users'], ['community', 'Community board'], ['notifications', notifLabel]];
 
     $('app').innerHTML = `
       <div class="headrow">
@@ -609,7 +824,9 @@
               ? usersPage()
               : tab === 'community'
                 ? community()
-                : dashboard()}
+                : tab === 'notifications'
+                  ? notificationsPage()
+                  : dashboard()}
       </div>
       <div id="modal-root"></div>`;
 
@@ -658,6 +875,18 @@
           supports: [],
           evidenceName: file?.name || ''
         });
+        db.users
+          .filter(u => u.role === 'admin' && u.id !== current.id)
+          .forEach(admin => {
+            pushNotification({
+              userId: admin.id,
+              issueId: newId,
+              title: `New report ${newId} submitted`,
+              message: `${title} (${f.get('category')} · ${location})`,
+              status: 'Submitted',
+              at: createdAt
+            });
+          });
         save();
         tab = 'reports';
         flash(`Report ${newId} submitted.`);
@@ -691,6 +920,57 @@
           u.role = s.value;
           save();
           flash(`Updated ${u.name}'s role to ${roleName(u.role)}.`);
+        };
+      });
+    }
+
+    if (tab === 'notifications') {
+      if ($('notif-filter')) {
+        $('notif-filter').onchange = () => {
+          notifFilter = $('notif-filter').value;
+          render();
+        };
+      }
+      if ($('notif-mark-all')) {
+        $('notif-mark-all').onclick = () => {
+          ensureNotifications().forEach(n => {
+            if (n.userId === current.id) n.read = true;
+          });
+          save();
+          flash('All notifications marked as read.');
+        };
+      }
+      if ($('notif-clear-all')) {
+        $('notif-clear-all').onclick = () => {
+          db.notifications = ensureNotifications().filter(n => n.userId !== current.id);
+          save();
+          flash('Notification history cleared.');
+        };
+      }
+      document.querySelectorAll('[data-notif-view]').forEach(b => {
+        b.onclick = () => {
+          const n = ensureNotifications().find(x => x.id === b.dataset.notifView && x.userId === current.id);
+          if (!n) return;
+          n.read = true;
+          save();
+          render();
+          detail(n.issueId);
+        };
+      });
+      document.querySelectorAll('[data-notif-toggle]').forEach(b => {
+        b.onclick = () => {
+          const n = ensureNotifications().find(x => x.id === b.dataset.notifToggle && x.userId === current.id);
+          if (!n) return;
+          n.read = !n.read;
+          save();
+          render();
+        };
+      });
+      document.querySelectorAll('[data-notif-delete]').forEach(b => {
+        b.onclick = () => {
+          db.notifications = ensureNotifications().filter(x => !(x.id === b.dataset.notifDelete && x.userId === current.id));
+          save();
+          render();
         };
       });
     }
