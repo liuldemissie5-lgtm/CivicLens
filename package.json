@@ -1,0 +1,9 @@
+{
+  "name": "civiclens-campus-issue-tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:modules": "node tests/module-smoke-tests.mjs",
+    "check": "node --check assets/app.js && node tests/module-smoke-tests.mjs"
+  }
+}

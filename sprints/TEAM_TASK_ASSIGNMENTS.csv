@@ -1,0 +1,24 @@
+﻿Sprint,Member,Planning ID,Task,Shared files
+Sprint 1,Liul Demissie,CIV-S1-01,Implement and verify student registration/sign-in,index.html; assets/app.js
+Sprint 1,Liul Demissie,CIV-S1-02,Implement issue submission and validation,index.html; assets/app.js; assets/style.css
+Sprint 1,Liul Demissie,CIV-S1-03,Implement student view of own reports and issue details,assets/app.js; assets/style.css
+Sprint 1,Liul Demissie,CIV-S1-04,Verify admin dashboard and review actions,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 1,Abraham,CIV-S1-05,Verify issue status display and tracking views,assets/app.js; assets/style.css
+Sprint 1,Abraham,CIV-S1-06,Verify search and category/status filters,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 1,Abraham,CIV-S1-07,Record tracking defects and submit fixes through a pull request,tests/MANUAL_TEST_CHECKLIST.md; assets/app.js
+Sprint 1,Ribkage,CIV-S1-08,Verify department staff role and department-scoped issue view,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 1,Ribkage,CIV-S1-09,Verify staff status updates and progress notes,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 2,Liul Demissie,CIV-S2-01,Improve report form validation and user feedback,index.html; assets/app.js; assets/style.css
+Sprint 2,Liul Demissie,CIV-S2-02,Verify reporting flows against tracking and admin workflows,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 2,Abraham,CIV-S2-03,Improve issue search and filtering,assets/app.js; assets/style.css
+Sprint 2,Abraham,CIV-S2-04,Verify community issue support and comments,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 2,Abraham,CIV-S2-05,Document and fix tracking/community defects,tests/MANUAL_TEST_CHECKLIST.md; assets/app.js
+Sprint 2,Ribkage,CIV-S2-06,Verify department-scoped work queue,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 2,Ribkage,CIV-S2-07,Improve status/progress update workflow,assets/app.js; assets/style.css
+Sprint 2,Ribkage,CIV-S2-08,Verify resolution notes and evidence UI behavior,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 3,Liul Demissie,CIV-S3-01,Run end-to-end student and administrator test scenarios,tests/MANUAL_TEST_CHECKLIST.md; assets/app.js
+Sprint 3,Liul Demissie,CIV-S3-02,"Fix integration defects affecting registration, reporting, and administration",index.html; assets/app.js; assets/style.css
+Sprint 3,Abraham,CIV-S3-03,Test community support/comment flows and search,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 3,Abraham,CIV-S3-04,Fix community defects and document test evidence,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 3,Ribkage,CIV-S3-05,Test department staff assignment and resolution workflow,assets/app.js; tests/MANUAL_TEST_CHECKLIST.md
+Sprint 3,Ribkage,CIV-S3-06,Run regression checks for role-specific access and status updates,tests/MANUAL_TEST_CHECKLIST.md; assets/app.js
