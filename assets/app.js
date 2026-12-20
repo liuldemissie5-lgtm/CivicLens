@@ -97,6 +97,7 @@
           ],
           comments: [{by: 'u-staff', text: 'Network team is checking the access point.', at: createdAt}],
           supports: ['u-student'],
+          followers: ['u-student'],
           evidenceName: ''
         }
       ],
@@ -126,6 +127,12 @@
   let filterCategory = 'All';
   let notifFilter = 'All';
   let historySort = 'oldest';
+  let communityQuery = '';
+  let communityCategory = 'All';
+  let communitySort = 'popular';
+  let communityFollowingOnly = false;
+  let activeDetailId = null;
+  let editingCommentIndex = null;
 
   function save() {
     write(db);
@@ -134,6 +141,11 @@
   function ensureNotifications() {
     if (!Array.isArray(db.notifications)) db.notifications = [];
     return db.notifications;
+  }
+
+  function ensureFollowers(issue) {
+    if (!Array.isArray(issue.followers)) issue.followers = [];
+    return issue.followers;
   }
 
   function userNotifications(userId = current?.id) {
@@ -156,6 +168,43 @@
       read: false,
       at
     });
+  }
+
+  function notifyIssueStakeholders(issue, {title, message, status = '', at = new Date().toISOString()}) {
+    const recipients = new Set([issue.createdBy, issue.assignedTo, ...ensureFollowers(issue)]);
+    recipients.delete(current?.id);
+    recipients.forEach(userId => {
+      if (userId) pushNotification({userId, issueId: issue.id, title, message, status, at});
+    });
+  }
+
+  function toggleSupportById(issueId) {
+    const i = db.issues.find(x => x.id === issueId);
+    if (!i || i.status === 'Rejected') return;
+    if (i.supports.includes(current.id)) {
+      i.supports = i.supports.filter(id => id !== current.id);
+    } else {
+      i.supports.push(current.id);
+    }
+    save();
+    const reopenedId = activeDetailId;
+    render();
+    if (reopenedId) detail(reopenedId);
+  }
+
+  function toggleFollowById(issueId) {
+    const i = db.issues.find(x => x.id === issueId);
+    if (!i || i.status === 'Rejected') return;
+    const followers = ensureFollowers(i);
+    if (followers.includes(current.id)) {
+      i.followers = followers.filter(id => id !== current.id);
+    } else {
+      followers.push(current.id);
+    }
+    save();
+    const reopenedId = activeDetailId;
+    render();
+    if (reopenedId) detail(reopenedId);
   }
 
   function roleName(r) {
@@ -231,6 +280,12 @@
         filterCategory = 'All';
         notifFilter = 'All';
         historySort = 'oldest';
+        communityQuery = '';
+        communityCategory = 'All';
+        communitySort = 'popular';
+        communityFollowingOnly = false;
+        activeDetailId = null;
+        editingCommentIndex = null;
         render();
       };
     }
@@ -326,13 +381,16 @@
     };
   }
 
-  function issueCard(i) {
+  function issueCard(i, rankLabel = '') {
     const creator = db.users.find(u => u.id === i.createdBy);
+    const followers = ensureFollowers(i);
+    const isSupported = i.supports.includes(current.id);
+    const isFollowing = followers.includes(current.id);
     return `
       <article class="issue">
         <div class="issue-top">
           <div>
-            <b>${esc(i.title)}</b>
+            ${rankLabel ? `<span class="rank-badge">${esc(rankLabel)}</span>` : ''}<b>${esc(i.title)}</b>
             <div class="tiny muted">${esc(i.id)} · ${esc(i.category)} · ${esc(i.location)} · ${esc(progressLabel(i))}</div>
           </div>
           <span class="pill ${statusClass(i.status)}">${esc(i.status)}</span>
@@ -341,9 +399,10 @@
         <div class="tiny muted">Reported by ${esc(creator?.name || 'Unknown')} · ${new Date(i.createdAt).toLocaleString()} · ${esc(i.department || 'Unassigned')} · ${i.comments.length} comment(s)</div>
         <div class="actions" style="margin-top:10px">
           <button class="btn secondary small" data-view="${esc(i.id)}">Details / comments</button>
-          ${i.supports.includes(current.id)
-            ? '<span class="tiny muted">You supported this</span>'
-            : `<button class="btn secondary small" data-support="${esc(i.id)}">Support (${i.supports.length})</button>`}
+          <button class="btn ${isSupported ? 'active-chip' : 'secondary'} small" data-support="${esc(i.id)}">${isSupported ? 'Supported' : 'Support'} (${i.supports.length})</button>
+          ${i.status !== 'Rejected'
+            ? `<button class="btn ${isFollowing ? 'active-chip' : 'secondary'} small" data-follow="${esc(i.id)}">${isFollowing ? 'Following' : 'Follow'} (${followers.length})</button>`
+            : ''}
         </div>
       </article>`;
   }
@@ -468,57 +527,6 @@
       $('result-count').textContent = `Showing ${items.length} of ${baseItems.length} report(s)`;
     }
     $('issue-list').innerHTML = items.length ? items.slice().reverse().map(i => issueCard(i)).join('') : '<div class="empty">No matching reports.</div>';
-    if (tab === 'notifications') {
-      if ($('notif-filter')) {
-        $('notif-filter').onchange = () => {
-          notifFilter = $('notif-filter').value;
-          render();
-        };
-      }
-      if ($('notif-mark-all')) {
-        $('notif-mark-all').onclick = () => {
-          ensureNotifications().forEach(n => {
-            if (n.userId === current.id) n.read = true;
-          });
-          save();
-          flash('All notifications marked as read.');
-        };
-      }
-      if ($('notif-clear-all')) {
-        $('notif-clear-all').onclick = () => {
-          db.notifications = ensureNotifications().filter(n => n.userId !== current.id);
-          save();
-          flash('Notification history cleared.');
-        };
-      }
-      document.querySelectorAll('[data-notif-view]').forEach(b => {
-        b.onclick = () => {
-          const n = ensureNotifications().find(x => x.id === b.dataset.notifView && x.userId === current.id);
-          if (!n) return;
-          n.read = true;
-          save();
-          render();
-          detail(n.issueId);
-        };
-      });
-      document.querySelectorAll('[data-notif-toggle]').forEach(b => {
-        b.onclick = () => {
-          const n = ensureNotifications().find(x => x.id === b.dataset.notifToggle && x.userId === current.id);
-          if (!n) return;
-          n.read = !n.read;
-          save();
-          render();
-        };
-      });
-      document.querySelectorAll('[data-notif-delete]').forEach(b => {
-        b.onclick = () => {
-          db.notifications = ensureNotifications().filter(x => !(x.id === b.dataset.notifDelete && x.userId === current.id));
-          save();
-          render();
-        };
-      });
-    }
-
     wireCards();
   }
 
@@ -541,15 +549,45 @@
   function detail(id) {
     const i = db.issues.find(x => x.id === id);
     if (!i) return;
+    if (activeDetailId !== id) editingCommentIndex = null;
+    activeDetailId = id;
     const isAdmin = current.role === 'admin';
     const isDeptStaff = current.role === 'staff' && i.department === current.department;
     const canManage = isAdmin || isDeptStaff;
     const allowedStatuses = isAdmin ? statuses : staffStatuses.includes(i.status) ? staffStatuses : [i.status, ...staffStatuses];
+    const followers = ensureFollowers(i);
+    const isSupported = i.supports.includes(current.id);
+    const isFollowing = followers.includes(current.id);
 
     const comments = i.comments
-      .map(c => {
+      .map((c, idx) => {
         const u = db.users.find(x => x.id === c.by);
-        return `<div class="comment"><b>${esc(u?.name || 'User')} · ${new Date(c.at).toLocaleString()}</b><p>${esc(c.text)}</p></div>`;
+        const canEditComment = c.by === current.id || isAdmin;
+        const header = `
+          <div class="comment-head">
+            <b>${esc(u?.name || 'User')}${u ? ` (${roleName(u.role)})` : ''} · ${new Date(c.at).toLocaleString()}${c.editedAt ? ' · (edited)' : ''}</b>
+            ${canEditComment
+              ? `<div class="comment-actions">
+                  <button type="button" class="btn secondary small" data-comment-edit="${idx}">Edit</button>
+                  <button type="button" class="btn danger small" data-comment-delete="${idx}">Delete</button>
+                </div>`
+              : ''}
+          </div>`;
+        if (editingCommentIndex === idx) {
+          return `
+            <div class="comment">
+              ${header}
+              <div id="edit-comment-error"></div>
+              <form id="edit-comment-form" class="form-grid" style="margin-top:8px">
+                <textarea name="editComment" required maxlength="500">${esc(c.text)}</textarea>
+                <div class="actions">
+                  <button class="btn small">Save comment</button>
+                  <button type="button" class="btn secondary small" id="cancel-comment-edit">Cancel</button>
+                </div>
+              </form>
+            </div>`;
+        }
+        return `<div class="comment">${header}<p>${esc(c.text)}</p></div>`;
       })
       .join('');
 
@@ -569,7 +607,14 @@
           </div>
           <p class="muted">${esc(i.description)}</p>
           <p class="tiny">Category: ${esc(i.category)} · Location: ${esc(i.location)} · Department: ${esc(i.department || 'Unassigned')}${i.evidenceName ? ` · Evidence: ${esc(i.evidenceName)}` : ''}</p>
-          <p><span class="pill ${statusClass(i.status)}">${esc(i.status)}</span> <span class="tiny muted">${esc(progressLabel(i))}</span></p>
+          <div class="actions" style="margin:10px 0">
+            <span class="pill ${statusClass(i.status)}">${esc(i.status)}</span>
+            <span class="tiny muted">${esc(progressLabel(i))}</span>
+            <button type="button" class="btn ${isSupported ? 'active-chip' : 'secondary'} small" id="modal-support">${isSupported ? 'Supported' : 'Support'} (${i.supports.length})</button>
+            ${i.status !== 'Rejected'
+              ? `<button type="button" class="btn ${isFollowing ? 'active-chip' : 'secondary'} small" id="modal-follow">${isFollowing ? 'Following' : 'Follow'} (${followers.length})</button>`
+              : ''}
+          </div>
           ${progressTrackHtml(i)}
           <div id="modal-notice"></div>
           ${canManage ? `
@@ -591,6 +636,7 @@
           <div class="timeline">${timeline}</div>
           <h3 style="margin-top:18px">Discussion (${i.comments.length})</h3>
           ${comments || '<p class="muted tiny">No comments yet.</p>'}
+          <div id="comment-error"></div>
           <form id="comment-form" class="form-grid">
             <div class="field"><label>Add a comment</label><textarea name="comment" required maxlength="500"></textarea></div>
             <button class="btn secondary">Post comment</button>
@@ -598,39 +644,78 @@
         </section>
       </div>`;
 
-    $('close-modal').onclick = () => ($('modal-root').innerHTML = '');
+    $('close-modal').onclick = () => {
+      activeDetailId = null;
+      editingCommentIndex = null;
+      $('modal-root').innerHTML = '';
+    };
+    if ($('modal-support')) $('modal-support').onclick = () => toggleSupportById(i.id);
+    if ($('modal-follow')) $('modal-follow').onclick = () => toggleFollowById(i.id);
     if ($('history-sort')) {
       $('history-sort').onchange = () => {
         historySort = $('history-sort').value;
         detail(id);
       };
     }
+
+    document.querySelectorAll('[data-comment-edit]').forEach(b => {
+      b.onclick = () => {
+        editingCommentIndex = Number(b.dataset.commentEdit);
+        detail(id);
+      };
+    });
+    if ($('cancel-comment-edit')) {
+      $('cancel-comment-edit').onclick = () => {
+        editingCommentIndex = null;
+        detail(id);
+      };
+    }
+    if ($('edit-comment-form')) {
+      $('edit-comment-form').onsubmit = e => {
+        e.preventDefault();
+        const nextText = String(new FormData(e.target).get('editComment') || '').trim();
+        if (!nextText || nextText.length > 500) {
+          $('edit-comment-error').innerHTML = '<div class="notice error">Comment must be between 1 and 500 characters.</div>';
+          return;
+        }
+        const target = i.comments[editingCommentIndex];
+        if (!target || (target.by !== current.id && !isAdmin)) return;
+        target.text = nextText;
+        target.editedAt = new Date().toISOString();
+        editingCommentIndex = null;
+        save();
+        render();
+        detail(id);
+      };
+    }
+    document.querySelectorAll('[data-comment-delete]').forEach(b => {
+      b.onclick = () => {
+        const idx = Number(b.dataset.commentDelete);
+        const target = i.comments[idx];
+        if (!target || (target.by !== current.id && !isAdmin)) return;
+        i.comments.splice(idx, 1);
+        editingCommentIndex = null;
+        save();
+        render();
+        detail(id);
+      };
+    });
+
     $('comment-form').onsubmit = e => {
       e.preventDefault();
       const text = String(new FormData(e.target).get('comment') || '').trim();
-      if (!text) return;
+      if (!text || text.length > 500) {
+        $('comment-error').innerHTML = '<div class="notice error">Comment must be between 1 and 500 characters.</div>';
+        return;
+      }
       const now = new Date().toISOString();
       i.comments.push({by: current.id, text, at: now});
-      if (i.createdBy && i.createdBy !== current.id) {
-        pushNotification({
-          userId: i.createdBy,
-          issueId: i.id,
-          title: `New comment on ${i.id}`,
-          message: text,
-          status: i.status,
-          at: now
-        });
-      }
-      if (i.assignedTo && i.assignedTo !== current.id && i.assignedTo !== i.createdBy) {
-        pushNotification({
-          userId: i.assignedTo,
-          issueId: i.id,
-          title: `New comment on ${i.id}`,
-          message: text,
-          status: i.status,
-          at: now
-        });
-      }
+      notifyIssueStakeholders(i, {
+        title: `New comment on ${i.id}`,
+        message: text,
+        status: i.status,
+        at: now
+      });
       save();
       render();
       detail(id);
@@ -661,26 +746,12 @@
         if (note) i.comments.push({by: current.id, text: 'Progress update: ' + note, at: now});
         i.assignedTo = db.users.find(u => u.role === 'staff' && u.department === i.department)?.id || null;
         if (prevStatus !== nextStatus || prevDepartment !== nextDepartment || Boolean(note)) {
-          if (i.createdBy && i.createdBy !== current.id) {
-            pushNotification({
-              userId: i.createdBy,
-              issueId: i.id,
-              title: `${i.id} status updated to ${nextStatus}`,
-              message: note || `${i.title} is now ${nextStatus}${nextDepartment ? ` (${nextDepartment})` : ''}.`,
-              status: nextStatus,
-              at: now
-            });
-          }
-          if (i.assignedTo && i.assignedTo !== current.id && i.assignedTo !== i.createdBy) {
-            pushNotification({
-              userId: i.assignedTo,
-              issueId: i.id,
-              title: `${i.id} assigned (${nextStatus})`,
-              message: note || `${i.title} assigned to ${nextDepartment}.`,
-              status: nextStatus,
-              at: now
-            });
-          }
+          notifyIssueStakeholders(i, {
+            title: `${i.id} status updated to ${nextStatus}`,
+            message: note || `${i.title} is now ${nextStatus}${nextDepartment ? ` (${nextDepartment})` : ''}.`,
+            status: nextStatus,
+            at: now
+          });
         }
         save();
         notice = `<div class="notice success">Updated ${esc(i.id)} to ${esc(nextStatus)}.</div>`;
@@ -692,14 +763,8 @@
 
   function wireCards() {
     document.querySelectorAll('[data-view]').forEach(b => (b.onclick = () => detail(b.dataset.view)));
-    document.querySelectorAll('[data-support]').forEach(b => {
-      b.onclick = () => {
-        const i = db.issues.find(x => x.id === b.dataset.support);
-        if (i && !i.supports.includes(current.id)) i.supports.push(current.id);
-        save();
-        render();
-      };
-    });
+    document.querySelectorAll('[data-support]').forEach(b => (b.onclick = () => toggleSupportById(b.dataset.support)));
+    document.querySelectorAll('[data-follow]').forEach(b => (b.onclick = () => toggleFollowById(b.dataset.follow)));
   }
 
   function usersPage() {
@@ -733,13 +798,76 @@
   }
 
   function community() {
-    const items = db.issues.filter(i => i.status !== 'Rejected');
     return `
       <section class="panel">
-        <h2>Campus community issue board</h2>
-        <p class="muted">Browse campus issues and support reports to show community interest.</p>
-        <div class="list">${items.length ? items.slice().reverse().map(i => issueCard(i)).join('') : '<div class="empty">No public reports yet.</div>'}</div>
+        <div class="headrow">
+          <div>
+            <h2>Campus community issue board</h2>
+            <p class="muted" style="margin:0 0 6px">Browse popular campus issues, support reports, and follow updates.</p>
+            <div id="community-count" class="tiny muted"></div>
+          </div>
+          <div class="filter-bar">
+            <input id="community-search" value="${esc(communityQuery)}" placeholder="Search community issues…" style="min-width:190px">
+            <select id="community-category">
+              <option value="All">All categories</option>
+              ${categories.map(c => `<option value="${esc(c)}" ${communityCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+            </select>
+            <select id="community-sort">
+              <option value="popular" ${communitySort === 'popular' ? 'selected' : ''}>Most supported</option>
+              <option value="discussed" ${communitySort === 'discussed' ? 'selected' : ''}>Most discussed</option>
+              <option value="newest" ${communitySort === 'newest' ? 'selected' : ''}>Newest first</option>
+            </select>
+            <label class="tiny actions" style="gap:5px;cursor:pointer">
+              <input type="checkbox" id="community-following" ${communityFollowingOnly ? 'checked' : ''}> Following only
+            </label>
+          </div>
+        </div>
+        <div id="community-list" class="list" style="margin-top:15px"></div>
       </section>`;
+  }
+
+  function renderCommunityList() {
+    communityQuery = $('community-search')?.value || '';
+    communityCategory = $('community-category')?.value || 'All';
+    communitySort = $('community-sort')?.value || 'popular';
+    communityFollowingOnly = Boolean($('community-following')?.checked);
+    const q = communityQuery.trim().toLowerCase();
+    const publicPool = db.issues.filter(i => i.status !== 'Rejected');
+    const filtered = publicPool
+      .filter(i => {
+        const matchesText = !q || [i.id, i.title, i.category, i.location, i.description].join(' ').toLowerCase().includes(q);
+        const matchesCategory = communityCategory === 'All' || i.category === communityCategory;
+        const matchesFollowing = !communityFollowingOnly || ensureFollowers(i).includes(current.id);
+        return matchesText && matchesCategory && matchesFollowing;
+      })
+      .sort((a, b) => {
+        if (communitySort === 'popular') {
+          const supportDiff = (b.supports?.length || 0) - (a.supports?.length || 0);
+          if (supportDiff !== 0) return supportDiff;
+          const commentDiff = (b.comments?.length || 0) - (a.comments?.length || 0);
+          if (commentDiff !== 0) return commentDiff;
+          return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        }
+        if (communitySort === 'discussed') {
+          const commentDiff = (b.comments?.length || 0) - (a.comments?.length || 0);
+          if (commentDiff !== 0) return commentDiff;
+          return (b.supports?.length || 0) - (a.supports?.length || 0);
+        }
+        return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      });
+
+    if ($('community-count')) {
+      $('community-count').textContent = `Showing ${filtered.length} of ${publicPool.length} public report(s)`;
+    }
+    $('community-list').innerHTML = filtered.length
+      ? filtered
+          .map((i, idx) => {
+            const rankLabel = communitySort === 'popular' && idx < 3 && (i.supports?.length || 0) > 0 ? `#${idx + 1} Popular` : '';
+            return issueCard(i, rankLabel);
+          })
+          .join('')
+      : '<div class="empty">No matching community reports.</div>';
+    wireCards();
   }
 
   function notificationsPage() {
@@ -873,6 +1001,7 @@
           history: [{status: 'Submitted', actorId: current.id, note: 'Issue submitted', at: createdAt}],
           comments: [],
           supports: [],
+          followers: [current.id],
           evidenceName: file?.name || ''
         });
         db.users
@@ -922,6 +1051,14 @@
           flash(`Updated ${u.name}'s role to ${roleName(u.role)}.`);
         };
       });
+    }
+
+    if ($('community-search')) {
+      $('community-search').oninput = renderCommunityList;
+      $('community-category').onchange = renderCommunityList;
+      $('community-sort').onchange = renderCommunityList;
+      $('community-following').onchange = renderCommunityList;
+      renderCommunityList();
     }
 
     if (tab === 'notifications') {

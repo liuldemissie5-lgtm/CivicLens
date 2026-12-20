@@ -17,4 +17,8 @@
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;margin-left:4px}
 .notif-item{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
 .notif-item.unread{border-left:4px solid var(--blue);background:#f7faff}
+.btn.active-chip{background:var(--navy);color:#fff}
+.rank-badge{display:inline-block;padding:3px 8px;border-radius:999px;background:var(--cyan);color:var(--blue);font-size:11px;font-weight:700;margin-right:6px}
+.comment-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.comment-actions{display:flex;gap:6px;align-items:center}
 @media(max-width:640px){.progress-steps{grid-template-columns:repeat(2,1fr)}}
