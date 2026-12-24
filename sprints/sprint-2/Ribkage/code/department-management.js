@@ -8,6 +8,6 @@ export function recordProgress(issue, staffId, status, note) {
 export function resolveIssue(issue, staffId, resolutionNote) {
   return recordProgress(issue,staffId,"Resolved",resolutionNote);
 }
-export function staffCanAccessIssue(staff, issue) {
+export function staffCanAccessIssue(staff  , issue) {
   return staff?.role === "staff" && staff.department === issue.department;
 }

@@ -34,3 +34,40 @@ assert.equal(searchAcrossIssues([issue],"water").length,1);
 assert.equal(resolutionIsComplete(progressed),true);
 assert.equal(finalIssueAudit([progressed]).resolved,1);
 console.log("CivicLens sprint source-module smoke tests passed.");
+
+// Additional negative tests
+
+// Invalid student registration must fail
+assert.equal(
+    validateStudentRegistration({
+        name: "",
+        email: "wrong-email",
+        studentId: "",
+        password: "123"
+    }).valid,
+    false,
+    "Invalid student registration should be rejected"
+);
+
+// A student must not see another student's reports
+assert.equal(
+    reportsForStudent([issue], "another-student").length,
+    0,
+    "Students should only see their own reports"
+);
+
+// Another student must not edit this issue
+assert.equal(
+    canEditIssue(issue, "another-student"),
+    false,
+    "Unauthorized issue editing should be rejected"
+);
+
+// Empty issue records must be rejected
+assert.equal(
+    validateIssueRecord({}).valid,
+    false,
+    "Empty issue records should be invalid"
+);
+
+console.log("Additional negative tests passed.");
