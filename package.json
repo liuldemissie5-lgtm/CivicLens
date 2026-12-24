@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "test:modules": "node tests/module-smoke-tests.mjs",
-    "check": "node --check assets/app.js && node tests/module-smoke-tests.mjs"
+    "test:tracking": "node tests/sprint-1-issue-tracking-tests.mjs",
+    "test:community": "node tests/sprint-2-community-tests.mjs",
+    "test:regression": "node tests/sprint-3-community-tests.mjs",
+    "check": "node --check assets/app.js && node tests/module-smoke-tests.mjs && node tests/sprint-1-issue-tracking-tests.mjs && node tests/sprint-2-community-tests.mjs && node tests/sprint-3-community-tests.mjs"
   }
 }
