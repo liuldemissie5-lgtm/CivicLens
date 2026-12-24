@@ -1,4 +1,4 @@
-name: CivicLens CI
+name: CampusIssue
 
 on:
   push:
