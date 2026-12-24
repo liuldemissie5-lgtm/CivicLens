@@ -296,7 +296,7 @@
       <div class="auth-wrap">
         <section class="intro">
           <div>
-            <div class="eyebrow">Debre Berhan University</div>
+            <div class="eyebrow">Addis Ababa University</div>
             <h1>See the issue.<br>Report the problem.<br>Track the change.</h1>
             <p>CivicLens helps the campus community report issues, follow progress and coordinate resolutions across university departments.</p>
           </div>
