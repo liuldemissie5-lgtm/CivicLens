@@ -1,4 +1,4 @@
-﻿/* CivicLens academic demo. Data is stored in this browser's LocalStorage only. */
+/* CivicLens academic demo. Data is stored in this browser's LocalStorage only. */
 (() => {
   'use strict';
 
@@ -261,7 +261,7 @@
   function authTop() {
     const unread = current ? userNotifications().filter(n => !n.read).length : 0;
     $('top-actions').innerHTML = current
-      ? `<div class="actions"><button class="btn secondary small" id="notif-toggle">Notifications${unread ? `<span class="badge">${unread}</span>` : ''}</button><span class="tiny muted">${esc(current.name)} Â· ${roleName(current.role)}</span><button class="btn secondary small" id="logout">Sign out</button></div>`
+      ? `<div class="actions"><button class="btn secondary small" id="notif-toggle">Notifications${unread ? `<span class="badge">${unread}</span>` : ''}</button><span class="tiny muted">${esc(current.name)} · ${roleName(current.role)}</span><button class="btn secondary small" id="logout">Sign out</button></div>`
       : '';
     if ($('notif-toggle')) {
       $('notif-toggle').onclick = () => {
@@ -385,12 +385,12 @@
         <div class="issue-top">
           <div>
             ${rankLabel ? `<span class="rank-badge">${esc(rankLabel)}</span>` : ''}<b>${esc(i.title)}</b>
-            <div class="tiny muted">${esc(i.id)} Â· ${esc(i.category)} Â· ${esc(i.location)} Â· ${esc(progressLabel(i))}</div>
+            <div class="tiny muted">${esc(i.id)} · ${esc(i.category)} · ${esc(i.location)} · ${esc(progressLabel(i))}</div>
           </div>
           <span class="pill ${statusClass(i.status)}">${esc(i.status)}</span>
         </div>
         <p>${esc(i.description)}</p>
-        <div class="tiny muted">Reported by ${esc(creator?.name || 'Unknown')} Â· ${new Date(i.createdAt).toLocaleString()} Â· ${esc(i.department || 'Unassigned')} Â· ${i.comments.length} comment(s)</div>
+        <div class="tiny muted">Reported by ${esc(creator?.name || 'Unknown')} · ${new Date(i.createdAt).toLocaleString()} · ${esc(i.department || 'Unassigned')} · ${i.comments.length} comment(s)</div>
         <div class="actions" style="margin-top:10px">
           <button class="btn secondary small" data-view="${esc(i.id)}">Details / comments</button>
           <button class="btn ${isSupported ? 'active-chip' : 'secondary'} small" data-support="${esc(i.id)}">${isSupported ? 'Supported' : 'Support'} (${i.supports.length})</button>
@@ -466,7 +466,7 @@
   function reportForm() {
     return `
       <section class="panel" style="max-width:760px">
-        <button class="btn ghost" id="back">â† Back</button>
+        <button class="btn ghost" id="back">← Back</button>
         <h2>Report a campus issue</h2>
         <div id="issue-form-error"></div>
         <form id="issue-form" class="form-grid">
@@ -489,7 +489,7 @@
             <div id="result-count" class="tiny muted"></div>
           </div>
           <div class="filter-bar">
-            <input id="search" value="${esc(searchQuery)}" placeholder="Search title, category, locationâ€¦" style="min-width:220px">
+            <input id="search" value="${esc(searchQuery)}" placeholder="Search title, category, location…" style="min-width:220px">
             <select id="filter-status">
               <option value="All">All statuses</option>
               ${statuses.map(s => `<option value="${esc(s)}" ${filterStatus === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
@@ -559,7 +559,7 @@
         const canEditComment = c.by === current.id || isAdmin;
         const header = `
           <div class="comment-head">
-            <b>${esc(u?.name || 'User')}${u ? ` (${roleName(u.role)})` : ''} Â· ${new Date(c.at).toLocaleString()}${c.editedAt ? ' Â· (edited)' : ''}</b>
+            <b>${esc(u?.name || 'User')}${u ? ` (${roleName(u.role)})` : ''} · ${new Date(c.at).toLocaleString()}${c.editedAt ? ' · (edited)' : ''}</b>
             ${canEditComment
               ? `<div class="comment-actions">
                   <button type="button" class="btn secondary small" data-comment-edit="${idx}">Edit</button>
@@ -588,7 +588,7 @@
     const timeline = buildHistory(i)
       .map(h => {
         const actor = db.users.find(x => x.id === h.actorId);
-        return `<div class="timeline-item"><b>${esc(h.status)}</b> Â· ${esc(actor?.name || 'System')} Â· <span class="muted">${new Date(h.at).toLocaleString()}</span>${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</div>`;
+        return `<div class="timeline-item"><b>${esc(h.status)}</b> · ${esc(actor?.name || 'System')} · <span class="muted">${new Date(h.at).toLocaleString()}</span>${h.note ? `<div class="muted">${esc(h.note)}</div>` : ''}</div>`;
       })
       .join('');
 
@@ -600,7 +600,7 @@
             <button class="btn secondary small" id="close-modal">Close</button>
           </div>
           <p class="muted">${esc(i.description)}</p>
-          <p class="tiny">Category: ${esc(i.category)} Â· Location: ${esc(i.location)} Â· Department: ${esc(i.department || 'Unassigned')}${i.evidenceName ? ` Â· Evidence: ${esc(i.evidenceName)}` : ''}</p>
+          <p class="tiny">Category: ${esc(i.category)} · Location: ${esc(i.location)} · Department: ${esc(i.department || 'Unassigned')}${i.evidenceName ? ` · Evidence: ${esc(i.evidenceName)}` : ''}</p>
           <div class="actions" style="margin:10px 0">
             <span class="pill ${statusClass(i.status)}">${esc(i.status)}</span>
             <span class="tiny muted">${esc(progressLabel(i))}</span>
@@ -776,7 +776,7 @@
                     <td>${esc(u.name)}</td>
                     <td>${esc(u.email)}</td>
                     <td>${roleName(u.role)}</td>
-                    <td>${esc(u.department || 'â€”')}</td>
+                    <td>${esc(u.department || '—')}</td>
                     <td><select data-role="${esc(u.id)}">
                       <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
                       <option value="staff" ${u.role === 'staff' ? 'selected' : ''}>Department Staff</option>
@@ -801,7 +801,7 @@
             <div id="community-count" class="tiny muted"></div>
           </div>
           <div class="filter-bar">
-            <input id="community-search" value="${esc(communityQuery)}" placeholder="Search community issuesâ€¦" style="min-width:190px">
+            <input id="community-search" value="${esc(communityQuery)}" placeholder="Search community issues…" style="min-width:190px">
             <select id="community-category">
               <option value="All">All categories</option>
               ${categories.map(c => `<option value="${esc(c)}" ${communityCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
@@ -873,7 +873,7 @@
         <div class="headrow">
           <div>
             <h2>Notifications</h2>
-            <div class="tiny muted">${unread} unread Â· ${all.length} total</div>
+            <div class="tiny muted">${unread} unread · ${all.length} total</div>
           </div>
           <div class="filter-bar">
             <select id="notif-filter">
@@ -932,7 +932,7 @@
 
     $('app').innerHTML = `
       <div class="headrow">
-        <div><div class="eyebrow">CivicLens Â· DBU</div><h1>${roleName(current.role)} Portal</h1></div>
+        <div><div class="eyebrow">CivicLens · DBU</div><h1>${roleName(current.role)} Portal</h1></div>
         <span class="pill">${esc(current.department || 'Campus')}</span>
       </div>
       <nav class="nav">${tabs.map(([k, v]) => `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${v}</button>`).join('')}</nav>
@@ -1005,7 +1005,7 @@
               userId: admin.id,
               issueId: newId,
               title: `New report ${newId} submitted`,
-              message: `${title} (${f.get('category')} Â· ${location})`,
+              message: `${title} (${f.get('category')} · ${location})`,
               status: 'Submitted',
               at: createdAt
             });
